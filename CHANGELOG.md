@@ -5,6 +5,15 @@ All notable changes to the `indic-language-utils` project will be documented in 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-10-05
+
+### Added
+- Optional word-level timestamps for Sarvam and Faster-Whisper speech recognition, exposed through the Python client and HTTP API.
+- Timestamp display in the Sarvam STT demo and documentation for timestamp-enabled transcription.
+
+### Fixed
+- Provider routing and compatibility handling for timestamp options across STT adapters.
+
 ## [1.1.0] - 2026-09-27
 
 ### Added
