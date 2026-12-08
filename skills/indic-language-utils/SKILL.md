@@ -5,7 +5,7 @@ description: Build Python features with indic-language-utils for Indian-language
 
 # Use indic-language-utils
 
-Use the installed package's public `indic_language_utils` API. Check its installed version and signatures when an application pins an older release. The package supports Python 3.11 and 3.12.
+Use the installed package's public `indic_language_utils` API. Check its installed version and signatures when an application pins an older release. The package supports Python 3.11, 3.12 and 3.13.
 
 ## Install and get started
 
