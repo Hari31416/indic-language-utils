@@ -154,7 +154,7 @@ export const STTView: React.FC<STTViewProps> = ({ languages, providers }) => {
       sampling_rate: 16000,
       model_id: provider === 'sarvam' && ['saaras:v4', 'saaras:v3-realtime'].includes(modelId.trim())
         ? modelId.trim() : null,
-      ...providerConnectionSettings(provider === 'gnani' ? 'gnani' : 'sarvam'),
+      ...providerConnectionSettings(provider === 'gnani' || provider === 'openai_compatible' ? provider : 'sarvam'),
     }))
     socket.onmessage = (message) => {
       let data: STTStreamMessage
@@ -312,7 +312,7 @@ export const STTView: React.FC<STTViewProps> = ({ languages, providers }) => {
     ? provider === 'sarvam' ? ['saaras:v4', 'saaras:v3-realtime'] : [] : STT_MODEL_PRESETS[provider] ?? []
   const displayText = mode === 'live' ? [liveFinal, livePartial].filter(Boolean).join(' ') : result?.text ?? ''
   const wordCount = displayText.trim() ? displayText.trim().split(/\s+/).length : 0
-  const liveProviders = providers.filter((item) => ['sarvam', 'gnani'].includes(item.id) && item.available)
+  const liveProviders = providers.filter((item) => (['sarvam', 'gnani'].includes(item.id) || item.live) && item.available)
   const liveReady = liveProviders.length > 0
   const liveProviderName = liveProviders.find((item) => item.id === provider)?.name ?? provider
 

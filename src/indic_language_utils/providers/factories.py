@@ -6,11 +6,14 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import metadata
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from ..config import Settings
 from ..errors import ConfigurationError, MissingOptionalDependencyError
 from .base import CapabilityId, Provider
+
+if TYPE_CHECKING:
+    from .openai_compatible import OpenAICompatibleConfig
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +150,12 @@ def default_provider_factories() -> ProviderFactoryRegistry:
         CapabilityId.TRANSLATION, "googletrans", _translation_googletrans, failure_policy="skip"
     )
     registry.register(
+        CapabilityId.TRANSLATION,
+        "openai_compatible",
+        _translation_openai_compatible,
+        failure_policy="skip",
+    )
+    registry.register(
         CapabilityId.TEXT_LANGUAGE_DETECTION,
         "bhashini",
         _detection_bhashini,
@@ -187,10 +196,12 @@ def default_provider_factories() -> ProviderFactoryRegistry:
     registry.register(CapabilityId.SPEECH_TO_TEXT, "gnani", _stt_gnani)
     registry.register(CapabilityId.SPEECH_TO_TEXT, "google_free", _stt_google_free)
     registry.register(CapabilityId.SPEECH_TO_TEXT, "faster_whisper", _stt_faster_whisper)
+    registry.register(CapabilityId.SPEECH_TO_TEXT, "openai_compatible", _stt_openai_compatible)
     registry.register(CapabilityId.TEXT_TO_SPEECH, "bhashini", _tts_bhashini)
     registry.register(CapabilityId.TEXT_TO_SPEECH, "sarvam", _tts_sarvam)
     registry.register(CapabilityId.TEXT_TO_SPEECH, "gnani", _tts_gnani)
     registry.register(CapabilityId.TEXT_TO_SPEECH, "navana", _tts_navana)
+    registry.register(CapabilityId.TEXT_TO_SPEECH, "openai_compatible", _tts_openai_compatible)
     registry.register(
         CapabilityId.TEXT_TO_SPEECH,
         "edge_tts",
@@ -206,6 +217,44 @@ def _configured(settings: Settings, env: Mapping[str, str], name: str, key: str)
 
 def _in_routes(settings: Settings, name: str) -> bool:
     return any(name in route for route in settings.routes.values())
+
+
+def _openai_compatible_config(
+    settings: Settings, env: Mapping[str, str]
+) -> OpenAICompatibleConfig | None:
+    if not _configured(settings, env, "openai_compatible", "OPENAI_COMPATIBLE_ENDPOINT_URL"):
+        return None
+    from .openai_compatible import OpenAICompatibleConfig
+
+    return OpenAICompatibleConfig.from_settings(settings, env=env)
+
+
+def _translation_openai_compatible(settings: Settings, env: Mapping[str, str]) -> Provider | None:
+    config = _openai_compatible_config(settings, env)
+    # A chat model has to be named; a /translate server picks its own.
+    if config is None or (config.translation_api == "chat" and not config.model):
+        return None
+    from ..translation.openai_compatible import OpenAICompatibleTranslationProvider
+
+    return OpenAICompatibleTranslationProvider(config)
+
+
+def _stt_openai_compatible(settings: Settings, env: Mapping[str, str]) -> Provider | None:
+    config = _openai_compatible_config(settings, env)
+    if config is None or not (config.stt_model_id or config.stt_model_ids):
+        return None
+    from ..stt.openai_compatible import OpenAICompatibleSTTProvider
+
+    return OpenAICompatibleSTTProvider(config)
+
+
+def _tts_openai_compatible(settings: Settings, env: Mapping[str, str]) -> Provider | None:
+    config = _openai_compatible_config(settings, env)
+    if config is None or not (config.tts_model_id or config.tts_model_ids):
+        return None
+    from ..tts.openai_compatible import OpenAICompatibleTTSProvider
+
+    return OpenAICompatibleTTSProvider(config)
 
 
 def _translation_bhashini(settings: Settings, env: Mapping[str, str]) -> Provider | None:

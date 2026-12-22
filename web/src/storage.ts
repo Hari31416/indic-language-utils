@@ -11,6 +11,8 @@ export const DEFAULT_API_KEYS: ApiKeysConfig = {
   navanaEndpoint: '',
   gnaniApiKey: '',
   gnaniEndpoint: '',
+  openaiCompatibleApiKey: '',
+  openaiCompatibleEndpoint: '',
 }
 
 export function loadApiKeys(): ApiKeysConfig {
@@ -27,6 +29,10 @@ export function loadApiKeys(): ApiKeysConfig {
       navanaEndpoint: typeof parsed.navanaEndpoint === 'string' ? parsed.navanaEndpoint : '',
       gnaniApiKey: typeof parsed.gnaniApiKey === 'string' ? parsed.gnaniApiKey : '',
       gnaniEndpoint: typeof parsed.gnaniEndpoint === 'string' ? parsed.gnaniEndpoint : '',
+      openaiCompatibleApiKey:
+        typeof parsed.openaiCompatibleApiKey === 'string' ? parsed.openaiCompatibleApiKey : '',
+      openaiCompatibleEndpoint:
+        typeof parsed.openaiCompatibleEndpoint === 'string' ? parsed.openaiCompatibleEndpoint : '',
     }
   } catch {
     return { ...DEFAULT_API_KEYS }
@@ -76,6 +82,12 @@ export function getApiKeyHeaders(keys?: ApiKeysConfig): Record<string, string> {
   }
   if (current.gnaniEndpoint.trim()) {
     headers['X-Gnani-Endpoint'] = current.gnaniEndpoint.trim()
+  }
+  if (current.openaiCompatibleApiKey.trim()) {
+    headers['X-OpenAI-Compatible-Api-Key'] = current.openaiCompatibleApiKey.trim()
+  }
+  if (current.openaiCompatibleEndpoint.trim()) {
+    headers['X-OpenAI-Compatible-Endpoint'] = current.openaiCompatibleEndpoint.trim()
   }
 
   return headers

@@ -55,6 +55,7 @@ npx skills add Hari31416/indic-language-utils --skill indic-language-utils
 | **Sarvam AI**        | Translation, Detection, STT, TTS        | Cloud API          | API key (`SARVAM_API_KEY`)    |
 | **Gnani AI**         | STT, TTS                               | Cloud API          | API key (`GNANI_API_KEY`)     |
 | **Navana AI**        | TTS                                     | Cloud API          | API key (`NAVANA_API_KEY`)    |
+| **OpenAI-compatible** | Translation, STT, TTS                  | Any server         | Base URL, model names         |
 | **FastText**         | Text Language Detection                 | Offline / Local    | `[local-tld]` extra           |
 | **Faster-Whisper**   | Speech to text                          | Offline / Local    | `[stt-whisper]` extra         |
 | **Google Free STT**  | Speech to text                          | Cloud (unofficial) | `[stt-google-free]` extra     |
@@ -125,6 +126,7 @@ Comprehensive guides are available in the documentation site:
 - [Translation Guide](docs/translation.md): Synchronous and asynchronous translation, Markdown preservation, and catalogs.
 - [Detection Guide](docs/detection.md): Local FastText and cloud Bhashini detection, script analysis, and candidate scoring.
 - [Speech to text guide](docs/stt.md): Bhashini, Sarvam, and Gnani transcription, including live streaming.
+- [OpenAI-compatible endpoints](docs/openai-compatible.md): Use your own server for translation, transcription, and speech.
 - [Server API](docs/server.md): FastAPI endpoints and browser WebSocket streaming.
 - [STT example](examples/stt/README.md): Transcribe audio with Bhashini or Sarvam.
 - [Text to speech guide](docs/tts.md): Bhashini, Sarvam, Gnani, Navana, and Edge synthesis, including live playback.

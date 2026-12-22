@@ -15,6 +15,7 @@ export interface ProviderInfo {
   name: string
   available: boolean
   details: string
+  live?: boolean
 }
 
 export interface ProvidersResponse {
@@ -34,6 +35,8 @@ export interface ApiKeysConfig {
   navanaEndpoint: string
   gnaniApiKey: string
   gnaniEndpoint: string
+  openaiCompatibleApiKey: string
+  openaiCompatibleEndpoint: string
 }
 
 export interface TTSRequest {

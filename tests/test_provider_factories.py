@@ -43,6 +43,7 @@ def test_default_factories_are_indexed_by_capability_and_provider() -> None:
         "bhashini",
         "sarvam",
         "googletrans",
+        "openai_compatible",
     ]
 
 

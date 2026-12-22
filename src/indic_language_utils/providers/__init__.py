@@ -21,6 +21,7 @@ from .factories import (
 )
 from .gnani import GnaniConfig
 from .navana import NavanaConfig
+from .openai_compatible import OpenAICompatibleConfig
 from .sarvam import (
     SarvamConfig,
     SarvamJsonTransport,
@@ -36,6 +37,7 @@ __all__ = [
     "JsonResponse",
     "JsonTransport",
     "NavanaConfig",
+    "OpenAICompatibleConfig",
     "Provider",
     "ProviderBuilder",
     "ProviderFactoryRegistry",
