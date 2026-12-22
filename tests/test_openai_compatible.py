@@ -8,6 +8,8 @@ from collections.abc import AsyncIterator, Callable
 
 import httpx
 import pytest
+from fastapi import Request
+from fastapi.testclient import TestClient
 
 from indic_language_utils.config import ProviderSettings, Secret, Settings
 from indic_language_utils.errors import (
@@ -20,6 +22,8 @@ from indic_language_utils.providers import CapabilityId
 from indic_language_utils.providers.factories import default_provider_factories
 from indic_language_utils.providers.openai_compatible import OpenAICompatibleConfig
 from indic_language_utils.retry import RetryPolicy
+from indic_language_utils.server import routes
+from indic_language_utils.server.app import create_app
 from indic_language_utils.stt.openai_compatible import OpenAICompatibleSTTProvider
 from indic_language_utils.stt.openai_compatible_stream import Resampler
 from indic_language_utils.stt.protocols import StreamingSTTProvider
@@ -251,6 +255,23 @@ def test_openai_api_key_is_never_picked_up() -> None:
     settings = Settings(providers={"openai_compatible": ProviderSettings(endpoint="http://s/v1")})
     config = OpenAICompatibleConfig.from_settings(settings, env={"OPENAI_API_KEY": "secret"})
     assert config.api_key is None
+
+
+def test_client_endpoint_header_drops_the_server_key() -> None:
+    app = create_app()
+    seen: dict[str, str] = {}
+
+    @app.get("/probe")
+    def probe(request: Request) -> None:
+        seen.update(
+            routes._apply_request_overrides({"OPENAI_COMPATIBLE_API_KEY": "server"}, request)
+        )
+
+    # The static file mount is registered first, so move the probe ahead of it.
+    app.router.routes.insert(0, app.router.routes.pop())
+    TestClient(app).get("/probe", headers={"X-OpenAI-Compatible-Endpoint": "http://other/v1"})
+
+    assert seen == {"OPENAI_COMPATIBLE_ENDPOINT_URL": "http://other/v1"}
 
 
 def _wav(frames: bytes) -> bytes:

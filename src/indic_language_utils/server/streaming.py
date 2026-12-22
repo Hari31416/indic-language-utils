@@ -51,6 +51,14 @@ async def _start_message(websocket: WebSocket, model: type[StreamStart]) -> Stre
 
 def _stream_env(start: StreamStart) -> dict[str, str]:
     env = _get_env_overrides()
+    if start.provider == "openai_compatible":
+        if start.endpoint:
+            # Never send the server's key to a caller-supplied endpoint.
+            env["OPENAI_COMPATIBLE_ENDPOINT_URL"] = start.endpoint
+            env.pop("OPENAI_COMPATIBLE_API_KEY", None)
+        if start.api_key:
+            env["OPENAI_COMPATIBLE_API_KEY"] = start.api_key
+        return env
     if start.api_key:
         if start.provider == "navana":
             env["NAVANA_API_KEY"] = start.api_key

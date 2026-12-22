@@ -27,6 +27,7 @@ from ..providers import CapabilityId
 from ..providers.bhashini import BhashiniConfig
 from ..providers.gnani import GnaniConfig
 from ..providers.navana import NavanaConfig
+from ..providers.openai_compatible import OpenAICompatibleConfig
 from ..providers.sarvam import SarvamConfig
 from ..routing import OrderedRouter
 from ..stt import (
@@ -104,6 +105,13 @@ def _apply_request_overrides(env: dict[str, str], request: Request | None) -> di
         gnani_endpoint = request.headers.get("x-gnani-endpoint")
         if gnani_endpoint:
             env["GNANI_ENDPOINT_URL"] = gnani_endpoint.strip()
+        compatible_endpoint = request.headers.get("x-openai-compatible-endpoint")
+        if compatible_endpoint:
+            env["OPENAI_COMPATIBLE_ENDPOINT_URL"] = compatible_endpoint.strip()
+            env.pop("OPENAI_COMPATIBLE_API_KEY", None)
+        compatible_key = request.headers.get("x-openai-compatible-api-key")
+        if compatible_key:
+            env["OPENAI_COMPATIBLE_API_KEY"] = compatible_key.strip()
     return env
 
 
@@ -124,6 +132,7 @@ class ProviderInfo(BaseModel):
     name: str
     available: bool
     details: str
+    live: bool = False
 
 
 class ProvidersResponse(BaseModel):
@@ -442,6 +451,36 @@ async def list_providers(request: Request) -> ProvidersResponse:
             EdgeTTSConfig.from_settings(Settings.load(env=env), env=env)
         except ConfigurationError as exc:
             edge_tts_error = str(exc)
+    compatible: OpenAICompatibleConfig | None = None
+    compatible_error = "Requires OPENAI_COMPATIBLE_ENDPOINT_URL"
+    try:
+        compatible = OpenAICompatibleConfig.from_settings(Settings.load(env=env), env=env)
+    except ConfigurationError as exc:
+        if env.get("OPENAI_COMPATIBLE_ENDPOINT_URL"):
+            compatible_error = str(exc)
+
+    def compatible_info(model: str | None, missing: str) -> ProviderInfo:
+        return ProviderInfo(
+            id="openai_compatible",
+            name="OpenAI-compatible",
+            available=compatible is not None and model is not None,
+            details=(model or f"Requires {missing}") if compatible else compatible_error,
+        )
+
+    translation_model: str | None = None
+    compatible_stt: str | None = None
+    compatible_tts: str | None = None
+    if compatible:
+        translation_model = compatible.model
+        if compatible.translation_api == "translate":
+            translation_model = compatible.model or "/translate endpoint"
+        compatible_stt = compatible.stt_model_id or (
+            f"{len(compatible.stt_model_ids)} model(s)" if compatible.stt_model_ids else None
+        )
+        compatible_tts = compatible.tts_model_id or (
+            f"{len(compatible.tts_model_ids)} model(s)" if compatible.tts_model_ids else None
+        )
+    translation_providers.append(compatible_info(translation_model, "OPENAI_COMPATIBLE_MODEL"))
     stt_providers = [
         ProviderInfo(
             id="bhashini",
@@ -523,6 +562,11 @@ async def list_providers(request: Request) -> ProvidersResponse:
         ),
     ]
 
+    compatible_live = compatible_info(compatible_stt, "OPENAI_COMPATIBLE_STT_MODEL")
+    compatible_live.live = bool(compatible_stt and compatible and compatible.stt_realtime_model)
+    stt_providers.append(compatible_live)
+    tts_providers.append(compatible_info(compatible_tts, "OPENAI_COMPATIBLE_TTS_MODEL"))
+
     return ProvidersResponse(
         translation=translation_providers,
         detection=detection_providers,
@@ -540,6 +584,8 @@ async def translate_text(body: TranslateRequestBody, request: Request) -> Transl
             env["SARVAM_API_KEY"] = body.api_key
         elif body.provider == "bhashini":
             env["BHASHINI_API_KEY"] = body.api_key
+        elif body.provider == "openai_compatible":
+            env["OPENAI_COMPATIBLE_API_KEY"] = body.api_key
         else:
             env["SARVAM_API_KEY"] = body.api_key
             env["BHASHINI_API_KEY"] = body.api_key
@@ -549,6 +595,8 @@ async def translate_text(body: TranslateRequestBody, request: Request) -> Transl
             env["SARVAM_MODEL"] = body.model_id
         if body.provider == "bhashini" or not body.provider or body.provider == "auto":
             env["BHASHINI_TRANSLATION_SERVICE_ID"] = body.model_id
+        if body.provider == "openai_compatible":
+            env["OPENAI_COMPATIBLE_MODEL"] = body.model_id
 
     try:
         base_client = get_translation_client(env=env)
@@ -857,6 +905,8 @@ async def transcribe_audio(body: STTRequestBody, request: Request) -> STTRespons
             env["BHASHINI_API_KEY"] = body.api_key
         elif body.provider == "gnani":
             env["GNANI_API_KEY"] = body.api_key
+        elif body.provider == "openai_compatible":
+            env["OPENAI_COMPATIBLE_API_KEY"] = body.api_key
         else:
             env["SARVAM_API_KEY"] = body.api_key
             env["BHASHINI_API_KEY"] = body.api_key
@@ -870,6 +920,8 @@ async def transcribe_audio(body: STTRequestBody, request: Request) -> STTRespons
         if body.provider == "faster_whisper" or not body.provider or body.provider == "auto":
             env["FASTER_WHISPER_MODEL"] = body.model_id
             env["WHISPER_MODEL"] = body.model_id
+        if body.provider == "openai_compatible":
+            env["OPENAI_COMPATIBLE_STT_MODEL"] = body.model_id
 
     try:
         base_client = get_stt_client(env=env)
@@ -950,6 +1002,8 @@ async def synthesize_speech(body: TTSRequestBody, request: Request) -> TTSRespon
             env["SARVAM_API_KEY"] = body.api_key
         elif body.provider == "bhashini":
             env["BHASHINI_API_KEY"] = body.api_key
+        elif body.provider == "openai_compatible":
+            env["OPENAI_COMPATIBLE_API_KEY"] = body.api_key
         elif body.provider == "navana":
             env["NAVANA_API_KEY"] = body.api_key
         elif body.provider == "gnani":
@@ -977,6 +1031,8 @@ async def synthesize_speech(body: TTSRequestBody, request: Request) -> TTSRespon
             parameters["voice"] = body.model_id
         if body.provider == "gnani":
             parameters["model"] = body.model_id
+        if body.provider == "openai_compatible":
+            env["OPENAI_COMPATIBLE_TTS_MODEL"] = body.model_id
 
     try:
         request_obj = TTSRequest(
