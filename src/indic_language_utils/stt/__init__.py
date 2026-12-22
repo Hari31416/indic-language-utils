@@ -12,6 +12,7 @@ from .google_speech import (
 )
 from .helpers import get_stt_client
 from .models import ProviderSTTResult, STTRequest, STTResult, STTSegment, STTWord
+from .openai_compatible import OpenAICompatibleSTTProvider
 from .protocols import StreamingSTTProvider, STTProvider
 from .sarvam import SarvamSTTProvider
 from .streaming import STTStream, STTStreamEvent
@@ -34,6 +35,7 @@ __all__ = [
     "GoogleFreeSTTProvider",
     "GoogleSpeechSTTConfig",
     "GoogleSpeechSTTProvider",
+    "OpenAICompatibleSTTProvider",
     "ProviderSTTResult",
     "STTClient",
     "STTProvider",

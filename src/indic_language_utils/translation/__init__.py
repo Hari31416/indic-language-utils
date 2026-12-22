@@ -32,6 +32,7 @@ from .models import (
     TranslationRequest,
     TranslationResult,
 )
+from .openai_compatible import OpenAICompatibleTranslationProvider
 from .processing import (
     DEFAULT_TRANSLATION_PROCESSORS,
     DefaultTranslationStructureProcessor,
@@ -58,6 +59,7 @@ __all__ = [
     "GoogletransConfig",
     "GoogletransTranslationProvider",
     "LocalizationCatalog",
+    "OpenAICompatibleTranslationProvider",
     "PreparedText",
     "ProtectedContentProcessor",
     "ProviderTranslationResult",

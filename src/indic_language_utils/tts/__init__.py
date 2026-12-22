@@ -8,6 +8,7 @@ from .gnani import GnaniTTSProvider
 from .helpers import get_tts_client
 from .models import ProviderTTSResult, TTSOptions, TTSRequest, TTSResult
 from .navana import NavanaTTSProvider
+from .openai_compatible import OpenAICompatibleTTSProvider
 from .protocols import StreamingTTSProvider, TTSProvider
 from .sarvam import SarvamTTSProvider
 from .streaming import TTSStream, TTSStreamEvent
@@ -19,6 +20,7 @@ __all__ = [
     "EdgeTTSProvider",
     "GnaniTTSProvider",
     "NavanaTTSProvider",
+    "OpenAICompatibleTTSProvider",
     "ProviderTTSResult",
     "SarvamTTSProvider",
     "StreamingTTSProvider",
