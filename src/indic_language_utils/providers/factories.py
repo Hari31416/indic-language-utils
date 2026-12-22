@@ -9,8 +9,12 @@ from importlib import metadata
 from typing import TYPE_CHECKING, Literal, cast
 
 from ..config import Settings
-from ..errors import ConfigurationError, MissingOptionalDependencyError
-from .base import CapabilityId, Provider
+from ..errors import (
+    ConfigurationError,
+    MissingOptionalDependencyError,
+    UnsupportedLanguageError,
+)
+from .base import CapabilityId, Provider, add_languages
 
 if TYPE_CHECKING:
     from .openai_compatible import OpenAICompatibleConfig
@@ -105,8 +109,34 @@ class ProviderFactoryRegistry:
                 raise ConfigurationError(
                     f"Provider factory returned an invalid adapter: {factory.provider_id}"
                 )
+            _add_configured_languages(provider, capability, settings)
             providers.append(provider)
         return tuple(providers)
+
+
+def _add_configured_languages(
+    provider: Provider, capability: CapabilityId, settings: Settings
+) -> None:
+    """Apply ``[providers.<id>.options] extra_languages`` to a built adapter."""
+    name = provider.identity.provider
+    configured = settings.providers.get(name)
+    value = configured.options.get("extra_languages", []) if configured else []
+    # A table limits each list to one capability.
+    if isinstance(value, Mapping):
+        unknown = set(value) - {item.value for item in CapabilityId}
+        if unknown:
+            raise ConfigurationError(f"Unknown capability in {name} extra_languages")
+        value = value.get(capability.value, [])
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ConfigurationError(f"{name} extra_languages must be a list of language tags")
+    registry = settings.language_registry()
+    try:
+        languages = [registry.normalize(item) for item in value]
+    except UnsupportedLanguageError as exc:
+        raise ConfigurationError(
+            f"{name} extra_languages has a language that [languages] does not declare"
+        ) from exc
+    add_languages(provider, languages, capability)
 
 
 def configured_provider_factories(

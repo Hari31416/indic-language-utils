@@ -37,6 +37,7 @@ def get_tts_client(
 ) -> TTSClient:
     use_configured_routes = providers is None or settings is not None
     settings = settings or Settings.load(env=env)
+    language_registry = language_registry or settings.language_registry()
     registry = ProviderRegistry()
     if providers is not None:
         for provider in providers:

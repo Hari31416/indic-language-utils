@@ -90,7 +90,7 @@ class AudioDataFallback:
 def google_speech_language_code(tag: LanguageTag | None) -> str:
     if tag is None:
         return "en-IN"
-    normalized = DEFAULT_LANGUAGE_REGISTRY.normalize(tag)
+    normalized = DEFAULT_LANGUAGE_REGISTRY.resolve(tag)
     code = normalized.language.lower()
     if code in _DEFAULT_LANGUAGE_CODES:
         if normalized.region and normalized.region != "IN":

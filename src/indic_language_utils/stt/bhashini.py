@@ -6,7 +6,7 @@ import base64
 
 from ..concurrency import ConcurrencyLimiter
 from ..errors import InvalidInputError, MalformedProviderResponseError, UnsupportedLanguageError
-from ..languages import DEFAULT_LANGUAGE_REGISTRY, LanguageTag
+from ..languages import DEFAULT_LANGUAGE_REGISTRY, LanguageTag, language_value
 from ..models import ProviderIdentity
 from ..providers import CapabilityDeclaration, CapabilityId
 from ..providers.bhashini import (
@@ -36,7 +36,7 @@ class BhashiniSTTProvider:
         languages = (
             frozenset(item.tag for item in DEFAULT_LANGUAGE_REGISTRY.definitions())
             if config.stt_model_id
-            else frozenset(DEFAULT_LANGUAGE_REGISTRY.normalize(key) for key in config.stt_model_ids)
+            else frozenset(DEFAULT_LANGUAGE_REGISTRY.resolve(key) for key in config.stt_model_ids)
         )
         self.capabilities = (
             CapabilityDeclaration(CapabilityId.SPEECH_TO_TEXT, languages=languages),
@@ -59,8 +59,8 @@ class BhashiniSTTProvider:
         await self.close()
 
     def model_id_for(self, language: LanguageTag | None) -> str:
-        tag = str(DEFAULT_LANGUAGE_REGISTRY.normalize(language)) if language else None
-        model_id = (self.config.stt_model_ids.get(tag) if tag else None) or self.config.stt_model_id
+        tag = str(DEFAULT_LANGUAGE_REGISTRY.resolve(language)) if language else None
+        model_id = language_value(self.config.stt_model_ids, language) or self.config.stt_model_id
         if model_id is None:
             raise UnsupportedLanguageError(
                 "No Bhashini STT model is configured for this language",

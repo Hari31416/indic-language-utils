@@ -10,14 +10,13 @@ from typing import Literal
 import httpx
 
 from ..errors import InvalidInputError, MalformedProviderResponseError
-from ..languages import LanguageTag
+from ..languages import LanguageTag, language_value
 from ..providers import CapabilityDeclaration, CapabilityId
 from ..providers.openai_compatible import (
     IDENTITY,
     PROVIDER_ID,
     OpenAICompatibleConfig,
     OpenAICompatibleTransport,
-    language_value,
 )
 from .models import ProviderTTSResult, TTSOptions
 from .openai_compatible_audio import join_audio, require_joinable, split_text

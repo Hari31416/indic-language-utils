@@ -80,7 +80,7 @@ def _get_whisper_supported_tags() -> frozenset[LanguageTag]:
 def whisper_language_code(tag: LanguageTag | None) -> str | None:
     if tag is None:
         return None
-    normalized = DEFAULT_LANGUAGE_REGISTRY.normalize(tag)
+    normalized = DEFAULT_LANGUAGE_REGISTRY.resolve(tag)
     return normalized.language.lower()
 
 
@@ -344,7 +344,7 @@ class FasterWhisperSTTProvider(STTProvider):
                 detected: LanguageTag | None = language
                 if detected is None and hasattr(info, "language") and info.language:
                     try:
-                        detected = DEFAULT_LANGUAGE_REGISTRY.normalize(info.language)
+                        detected = DEFAULT_LANGUAGE_REGISTRY.resolve(info.language)
                     except Exception:
                         detected = None
 

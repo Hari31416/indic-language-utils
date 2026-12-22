@@ -21,7 +21,6 @@ from ..errors import (
     RateLimitError,
     TransientProviderError,
 )
-from ..languages import LanguageTag
 from ..models import ProviderIdentity
 from ..retry import RetryPolicy, retry
 from .base import CapabilityId
@@ -30,13 +29,6 @@ PROVIDER_ID = "openai_compatible"
 IDENTITY = ProviderIdentity(PROVIDER_ID, "OpenAI-compatible")
 TRANSLATION_APIS = ("chat", "translate")
 _ENV_PREFIX = "OPENAI_COMPATIBLE_"
-
-
-def language_value(values: Mapping[str, str], language: LanguageTag | None) -> str | None:
-    """Look up a per-language setting by full tag, then by language code."""
-    if language is None:
-        return None
-    return values.get(str(language)) or values.get(language.language)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +56,7 @@ class OpenAICompatibleConfig:
     tts_voices: Mapping[str, str] = field(default_factory=dict)
     tts_response_format: str = "wav"
     tts_max_input_chars: int = 4096
+    languages: Mapping[str, str] = field(default_factory=dict)
     stt_realtime_model: str | None = None
 
     def __post_init__(self) -> None:
@@ -77,7 +70,7 @@ class OpenAICompatibleConfig:
             raise ConfigurationError("OpenAI-compatible max_tokens must be positive")
         if self.tts_max_input_chars < 1:
             raise ConfigurationError("OpenAI-compatible tts_max_input_chars must be positive")
-        for name in ("stt_model_ids", "tts_model_ids", "tts_voices"):
+        for name in ("stt_model_ids", "tts_model_ids", "tts_voices", "languages"):
             values = getattr(self, name)
             if not all(isinstance(item, str) and item for item in values.values()):
                 raise ConfigurationError(f"OpenAI-compatible {name} values must be strings")
@@ -134,6 +127,7 @@ class OpenAICompatibleConfig:
                 tts_model_ids=provider.tts_model_ids if provider else {},
                 tts_voice=pick("TTS_VOICE", options.get("tts_voice")),
                 tts_voices=voices,
+                languages=settings.languages,
                 tts_response_format=str(options.get("tts_response_format", "wav")),
                 tts_max_input_chars=int(options.get("tts_max_input_chars", 4096)),
                 stt_realtime_model=pick("STT_REALTIME_MODEL", options.get("stt_realtime_model")),

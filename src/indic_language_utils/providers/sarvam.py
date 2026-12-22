@@ -50,7 +50,7 @@ class SarvamConfig:
             for language, model_id in getattr(self, field_name).items():
                 if not model_id or not model_id.strip():
                     raise ConfigurationError(f"Sarvam {field_name} values cannot be empty")
-                tag = str(DEFAULT_LANGUAGE_REGISTRY.normalize(language))
+                tag = str(DEFAULT_LANGUAGE_REGISTRY.resolve(language))
                 if tag in selected:
                     raise ConfigurationError(f"Sarvam {field_name} contains duplicate languages")
                 selected[tag] = model_id
@@ -234,7 +234,9 @@ def _raise_sarvam_status(
 
 
 def sarvam_language_code(tag: LanguageTag) -> str:
-    normalized = DEFAULT_LANGUAGE_REGISTRY.normalize(tag)
+    normalized = DEFAULT_LANGUAGE_REGISTRY.resolve(tag)
     if normalized.language == "or":
         return "od-IN"
+    if normalized.region and normalized.language not in DEFAULT_LANGUAGE_REGISTRY:
+        return f"{normalized.language}-{normalized.region}"
     return f"{normalized.language}-IN"

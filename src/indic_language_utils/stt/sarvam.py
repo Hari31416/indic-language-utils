@@ -16,7 +16,7 @@ from ..errors import (
     TransientProviderError,
     UnsupportedLanguageError,
 )
-from ..languages import DEFAULT_LANGUAGE_REGISTRY, LanguageTag
+from ..languages import DEFAULT_LANGUAGE_REGISTRY, LanguageTag, language_value
 from ..models import ProviderIdentity
 from ..providers import CapabilityDeclaration, CapabilityId
 from ..providers.bhashini import JsonResponse, _header
@@ -40,7 +40,7 @@ class SarvamSTTProvider:
         languages = (
             frozenset(item.tag for item in DEFAULT_LANGUAGE_REGISTRY.definitions())
             if config.stt_model_id
-            else frozenset(DEFAULT_LANGUAGE_REGISTRY.normalize(key) for key in config.stt_model_ids)
+            else frozenset(DEFAULT_LANGUAGE_REGISTRY.resolve(key) for key in config.stt_model_ids)
         )
         self.capabilities = (
             CapabilityDeclaration(CapabilityId.SPEECH_TO_TEXT, languages=languages),
@@ -56,8 +56,8 @@ class SarvamSTTProvider:
             self._client = None
 
     def model_id_for(self, language: LanguageTag | None) -> str:
-        tag = str(DEFAULT_LANGUAGE_REGISTRY.normalize(language)) if language else None
-        model_id = (self.config.stt_model_ids.get(tag) if tag else None) or self.config.stt_model_id
+        tag = str(DEFAULT_LANGUAGE_REGISTRY.resolve(language)) if language else None
+        model_id = language_value(self.config.stt_model_ids, language) or self.config.stt_model_id
         if not model_id:
             raise UnsupportedLanguageError(
                 "No Sarvam STT model is configured for this language",
@@ -156,7 +156,7 @@ class SarvamSTTProvider:
                 response_id = data.get("request_id")
                 raw_language = data.get("language_code")
                 detected_language = (
-                    DEFAULT_LANGUAGE_REGISTRY.normalize(raw_language)
+                    DEFAULT_LANGUAGE_REGISTRY.resolve(raw_language)
                     if isinstance(raw_language, str) and raw_language != "unknown"
                     else None
                 )

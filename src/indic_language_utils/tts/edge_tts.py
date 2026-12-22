@@ -191,7 +191,7 @@ class EdgeTTSProvider(TTSProvider):
                 return val.strip()
 
         if language is not None:
-            tag = DEFAULT_LANGUAGE_REGISTRY.normalize(language)
+            tag = DEFAULT_LANGUAGE_REGISTRY.resolve(language)
             lang_code = tag.language.lower()
             str_tag = str(tag)
             if str_tag in self.config.voices:

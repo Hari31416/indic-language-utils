@@ -9,14 +9,13 @@ from typing import Any
 import httpx
 
 from ..errors import ConfigurationError, InvalidInputError, MalformedProviderResponseError
-from ..languages import DEFAULT_LANGUAGE_REGISTRY, LanguageTag
+from ..languages import LanguageTag, extend_language_registry, language_value
 from ..providers import CapabilityDeclaration, CapabilityId
 from ..providers.openai_compatible import (
     IDENTITY,
     PROVIDER_ID,
     OpenAICompatibleConfig,
     OpenAICompatibleTransport,
-    language_value,
 )
 from .models import ProviderSTTResult, STTSegment, STTWord
 from .openai_compatible_stream import OpenAICompatibleSTTStream, Socket, connect_realtime
@@ -171,7 +170,7 @@ class OpenAICompatibleSTTProvider:
             detected = next(
                 (
                     item.tag
-                    for item in DEFAULT_LANGUAGE_REGISTRY.definitions()
+                    for item in extend_language_registry(self.config.languages).definitions()
                     if reported in {item.tag.language, item.name.lower()}
                 ),
                 None,

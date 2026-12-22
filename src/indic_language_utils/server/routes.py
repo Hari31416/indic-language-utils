@@ -22,7 +22,7 @@ from ..detection import (
 from ..detection.client import DetectionClient
 from ..detection.fasttext import HAVE_FASTTEXT
 from ..errors import ConfigurationError, LanguageUtilsError
-from ..languages import DEFAULT_LANGUAGE_REGISTRY
+from ..languages import LanguageRegistry
 from ..providers import CapabilityId
 from ..providers.bhashini import BhashiniConfig
 from ..providers.gnani import GnaniConfig
@@ -113,6 +113,10 @@ def _apply_request_overrides(env: dict[str, str], request: Request | None) -> di
         if compatible_key:
             env["OPENAI_COMPATIBLE_API_KEY"] = compatible_key.strip()
     return env
+
+
+def _language_registry(env: dict[str, str]) -> LanguageRegistry:
+    return Settings.load(env=env).language_registry()
 
 
 class LanguageItem(BaseModel):
@@ -284,7 +288,9 @@ async def health_check() -> dict[str, str]:
 @router.get("/languages", response_model=LanguagesResponse)
 async def list_languages() -> LanguagesResponse:
     languages: list[LanguageItem] = []
-    for definition in sorted(DEFAULT_LANGUAGE_REGISTRY.definitions(), key=lambda d: d.name):
+    for definition in sorted(
+        _language_registry(_get_env_overrides()).definitions(), key=lambda d: d.name
+    ):
         languages.append(
             LanguageItem(
                 tag=str(definition.tag),
@@ -621,6 +627,7 @@ async def translate_text(body: TranslateRequestBody, request: Request) -> Transl
             cache=base_client._cache,
             processors=base_client._processors,
             catalog=base_client._catalog,
+            language_registry=base_client._language_registry,
         )
 
     text_format = TextFormat.MARKDOWN if body.text_format == "markdown" else TextFormat.PLAIN
@@ -633,6 +640,7 @@ async def translate_text(body: TranslateRequestBody, request: Request) -> Transl
                 body.source,
                 body.target,
                 options=options,
+                language_registry=_language_registry(env),
             )
             result = await client.translate(request_obj)
     except LanguageUtilsError as exc:
@@ -713,13 +721,14 @@ async def detect_language(body: DetectRequestBody, request: Request) -> DetectRe
     script_found = result.script or detect_script(body.text)
 
     # Resolve language names for candidates
+    registry = _language_registry(env)
     candidates_list: list[DetectCandidateItem] = []
     for cand in result.candidates:
         cand_tag = str(cand.language)
         name: str | None = None
         try:
-            norm_tag = DEFAULT_LANGUAGE_REGISTRY.normalize(cand_tag)
-            for defn in DEFAULT_LANGUAGE_REGISTRY.definitions():
+            norm_tag = registry.normalize(cand_tag)
+            for defn in registry.definitions():
                 if defn.tag.language == norm_tag.language:
                     name = defn.name
                     break
@@ -739,8 +748,8 @@ async def detect_language(body: DetectRequestBody, request: Request) -> DetectRe
     top_lang_name: str | None = None
     if top_lang_str:
         try:
-            norm_tag = DEFAULT_LANGUAGE_REGISTRY.normalize(top_lang_str)
-            for defn in DEFAULT_LANGUAGE_REGISTRY.definitions():
+            norm_tag = registry.normalize(top_lang_str)
+            for defn in registry.definitions():
                 if defn.tag.language == norm_tag.language:
                     top_lang_name = defn.name
                     break
@@ -837,6 +846,7 @@ async def transliterate_text(
         client = TransliterationClient(
             custom_router,
             cache=base_client._cache,
+            language_registry=base_client._language_registry,
         )
 
     options = TransliterationOptions()
@@ -848,6 +858,7 @@ async def transliterate_text(
                 source=body.source,
                 target=body.target,
                 options=options,
+                language_registry=_language_registry(env),
             )
             result = await client.transliterate(request_obj)
     except LanguageUtilsError as exc:
@@ -893,6 +904,7 @@ async def transcribe_audio(body: STTRequestBody, request: Request) -> STTRespons
             body.sampling_rate,
             with_timestamps=body.with_timestamps,
             word_timestamps=body.word_timestamps,
+            language_registry=_language_registry(_get_env_overrides()),
         )
     except (LanguageUtilsError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -942,7 +954,8 @@ async def transcribe_audio(body: STTRequestBody, request: Request) -> STTRespons
             OrderedRouter(
                 base_client.router.registry,
                 {CapabilityId.SPEECH_TO_TEXT: (body.provider,)},
-            )
+            ),
+            language_registry=base_client._language_registry,
         )
 
     try:
@@ -1039,6 +1052,7 @@ async def synthesize_speech(body: TTSRequestBody, request: Request) -> TTSRespon
             body.text,
             body.language,
             TTSOptions(parameters, body.provider_parameters),
+            language_registry=_language_registry(env),
         )
     except (LanguageUtilsError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -1090,6 +1104,7 @@ async def synthesize_speech(body: TTSRequestBody, request: Request) -> TTSRespon
             ),
             cache=base_client._cache,
             cache_keys=base_client._cache_keys,
+            language_registry=base_client._language_registry,
         )
 
     try:

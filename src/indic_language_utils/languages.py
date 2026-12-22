@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .errors import UnsupportedLanguageError
@@ -92,6 +92,16 @@ class LanguageRegistry:
         base_tag = self._definitions[base].tag
         return LanguageTag(base_tag.language, parsed.script, parsed.region or base_tag.region)
 
+    def resolve(self, value: str | LanguageTag) -> LanguageTag:
+        """Like ``normalize``, but keep a well-formed tag this registry does not know.
+
+        Adapters use this, so languages declared by an application pass through.
+        """
+        try:
+            return self.normalize(value)
+        except UnsupportedLanguageError:
+            return value if isinstance(value, LanguageTag) else LanguageTag.parse(value)
+
     def __contains__(self, value: object) -> bool:
         try:
             if not isinstance(value, (str, LanguageTag)):
@@ -136,3 +146,20 @@ DEFAULT_LANGUAGE_REGISTRY = LanguageRegistry(
         _definition("ur", "Urdu", "urd"),
     ]
 )
+
+
+def language_value(values: Mapping[str, str], language: LanguageTag | None) -> str | None:
+    """Look up a per-language setting by full tag, then by language code."""
+    if language is None:
+        return None
+    return values.get(str(language)) or values.get(language.language)
+
+
+def extend_language_registry(
+    extra: Mapping[str, str], base: LanguageRegistry = DEFAULT_LANGUAGE_REGISTRY
+) -> LanguageRegistry:
+    """Return ``base`` plus languages given as a mapping of tag to English name."""
+    if not extra:
+        return base
+    added = [LanguageDefinition(LanguageTag.parse(tag), name) for tag, name in extra.items()]
+    return LanguageRegistry([*base.definitions(), *added])

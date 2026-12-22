@@ -88,7 +88,7 @@ def _get_supported_tags() -> frozenset[LanguageTag]:
 
 
 def google_translate_language_code(tag: LanguageTag) -> str:
-    normalized = DEFAULT_LANGUAGE_REGISTRY.normalize(tag)
+    normalized = DEFAULT_LANGUAGE_REGISTRY.resolve(tag)
     code = normalized.language
     return _ILU_TO_GOOGLETRANS.get(code, code)
 
@@ -197,6 +197,8 @@ class GoogleTranslateProvider:
     identity = ProviderIdentity("googletrans", "Google Translate", unofficial=True)
     capabilities: tuple[CapabilityDeclaration, ...]
 
+    extra_languages: frozenset[LanguageTag] = frozenset()
+
     def __init__(
         self,
         config: GoogleTranslateConfig | None = None,
@@ -254,7 +256,8 @@ class GoogleTranslateProvider:
 
     def language_code_for(self, tag: LanguageTag) -> str:
         code = google_translate_language_code(tag)
-        if HAVE_GOOGLETRANS and googletrans is not None:
+        extra = {item.language for item in self.extra_languages}
+        if HAVE_GOOGLETRANS and googletrans is not None and tag.language not in extra:
             valid_codes = set(googletrans.LANGUAGES.keys())
             if code not in valid_codes:
                 raise UnsupportedLanguagePairError(

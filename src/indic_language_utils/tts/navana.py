@@ -35,6 +35,7 @@ _RESERVED = {"text", "lang"}
 
 
 class NavanaTTSProvider:
+    extra_languages: frozenset[LanguageTag] = frozenset()
     identity = ProviderIdentity("navana", "Navana AI")
     supports_unspecified_language = True
     capabilities: tuple[CapabilityDeclaration, ...]
@@ -58,6 +59,10 @@ class NavanaTTSProvider:
             CapabilityDeclaration(CapabilityId.TEXT_TO_SPEECH, languages=languages),
         )
 
+    def _speaks(self, language: LanguageTag) -> bool:
+        extra = {item.language for item in self.extra_languages}
+        return language.language in _LANGUAGES | extra
+
     async def start(self) -> None:
         if self._client is None:
             self._client = httpx.AsyncClient()
@@ -76,7 +81,7 @@ class NavanaTTSProvider:
         request_id: str,
         model_id: str | None = None,
     ) -> AsyncIterator[TTSStream]:
-        if language.language not in _LANGUAGES:
+        if not self._speaks(language):
             raise UnsupportedLanguageError(
                 "Navana TTS does not support this language",
                 provider="navana",
@@ -112,7 +117,7 @@ class NavanaTTSProvider:
                 provider="navana",
                 request_id=request_id,
             )
-        if language is not None and language.language not in _LANGUAGES:
+        if language is not None and not self._speaks(language):
             raise UnsupportedLanguageError(
                 "Navana TTS does not support this language",
                 provider="navana",

@@ -154,6 +154,9 @@ class BhashiniTransliterationProvider:
         if selected is None:
             selected = self.config.transliteration_service_ids.get(target_tag)
         if selected is None:
+            # A declared language may be configured by its code alone.
+            selected = self.config.transliteration_service_ids.get(target.language)
+        if selected is None:
             selected = self.config.transliteration_service_id
         if selected is None:
             raise UnsupportedLanguagePairError(

@@ -140,11 +140,14 @@ class BhashiniTranslationProvider:
         }
 
     def service_id_for(self, source: LanguageTag, target: LanguageTag) -> str:
-        source_tag = str(DEFAULT_LANGUAGE_REGISTRY.normalize(source))
-        target_tag = str(DEFAULT_LANGUAGE_REGISTRY.normalize(target))
+        source_tag = str(DEFAULT_LANGUAGE_REGISTRY.resolve(source))
+        target_tag = str(DEFAULT_LANGUAGE_REGISTRY.resolve(target))
         selected = self.config.translation_service_ids.get(f"{source_tag}>{target_tag}")
         if selected is None:
             selected = self.config.translation_service_ids.get(target_tag)
+        if selected is None:
+            # A declared language may be configured by its code alone.
+            selected = self.config.translation_service_ids.get(target.language)
         if selected is None:
             selected = self.config.translation_service_id
         if selected is None:

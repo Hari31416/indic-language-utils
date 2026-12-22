@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .errors import ConfigurationError
+from .errors import ConfigurationError, UnsupportedLanguageError
+from .languages import LanguageRegistry, extend_language_registry
 
 
 class Secret:
@@ -81,6 +82,11 @@ class Settings:
     retry: RetrySettings = field(default_factory=RetrySettings)
     cache: CacheSettings = field(default_factory=CacheSettings)
     telemetry: TelemetrySettings = field(default_factory=TelemetrySettings)
+    languages: Mapping[str, str] = field(default_factory=dict)
+
+    def language_registry(self) -> LanguageRegistry:
+        """Built-in languages plus the ones declared under ``[languages]``."""
+        return extend_language_registry(self.languages)
 
     @classmethod
     def load(
@@ -125,7 +131,9 @@ class Settings:
 
     @classmethod
     def _from_mapping(cls, data: Mapping[str, object]) -> Settings:
-        _reject_unknown(data, {"providers", "routes", "retry", "cache", "telemetry"}, "root")
+        _reject_unknown(
+            data, {"providers", "routes", "retry", "cache", "telemetry", "languages"}, "root"
+        )
         retry_data = _section(data, "retry")
         cache_data = _section(data, "cache")
         telemetry_data = _section(data, "telemetry")
@@ -193,11 +201,16 @@ class Settings:
             retry=retry_settings,
             cache=cache,
             telemetry=telemetry,
+            languages=_string_mapping(data.get("languages", {}), "languages"),
         )
         settings.validate()
         return settings
 
     def validate(self) -> None:
+        try:
+            self.language_registry()
+        except (UnsupportedLanguageError, ValueError) as exc:
+            raise ConfigurationError(f"Invalid [languages] entry: {exc}") from exc
         if self.retry.max_attempts < 1:
             raise ConfigurationError("retry.max_attempts must be positive")
         if self.cache.max_entries < 1 or self.cache.tts_max_bytes < 1 or self.cache.ttl_seconds < 0:

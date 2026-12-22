@@ -7,6 +7,7 @@ from .base import (
     Provider,
     ProviderRegistry,
     ResourceManager,
+    add_languages,
 )
 from .bhashini import (
     BhashiniConfig,
@@ -45,5 +46,6 @@ __all__ = [
     "ResourceManager",
     "SarvamConfig",
     "SarvamJsonTransport",
+    "add_languages",
     "default_provider_factories",
 ]

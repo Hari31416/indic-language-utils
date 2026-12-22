@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
@@ -46,6 +47,27 @@ class CapabilityDeclaration:
 class Provider(Protocol):
     identity: ProviderIdentity
     capabilities: tuple[CapabilityDeclaration, ...]
+
+
+def add_languages(
+    provider: Provider, languages: Iterable[LanguageTag], capability: CapabilityId | None = None
+) -> None:
+    """Let an adapter accept languages beyond the ones it declares.
+
+    The library does not check that the service supports them. A declaration with
+    no language list already accepts every language and is left alone.
+    """
+    added = frozenset(languages)
+    if not added:
+        return
+    provider.capabilities = tuple(
+        replace(item, languages=item.languages | added)
+        if item.languages and capability in (None, item.capability)
+        else item
+        for item in provider.capabilities
+    )
+    previous: frozenset[LanguageTag] = getattr(provider, "extra_languages", frozenset())
+    setattr(provider, "extra_languages", previous | added)  # noqa: B010
 
 
 @runtime_checkable

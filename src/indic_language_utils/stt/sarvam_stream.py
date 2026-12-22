@@ -82,7 +82,7 @@ class SarvamSTTStream:
                     raise ValueError
                 raw_language = data.get("language")
                 language = (
-                    DEFAULT_LANGUAGE_REGISTRY.normalize(raw_language)
+                    DEFAULT_LANGUAGE_REGISTRY.resolve(raw_language)
                     if isinstance(raw_language, str) and raw_language != "auto"
                     else self.language
                 )

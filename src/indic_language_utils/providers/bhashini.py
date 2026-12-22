@@ -125,7 +125,7 @@ class BhashiniConfig:
             for language, model_id in getattr(self, field_name).items():
                 if not model_id or not model_id.strip():
                     raise ConfigurationError(f"Bhashini {field_name} values cannot be empty")
-                tag = str(DEFAULT_LANGUAGE_REGISTRY.normalize(language))
+                tag = str(DEFAULT_LANGUAGE_REGISTRY.resolve(language))
                 if tag in selected:
                     raise ConfigurationError(f"Bhashini {field_name} contains duplicate languages")
                 selected[tag] = model_id
@@ -374,17 +374,17 @@ def _raise_bhashini_status(
 
 
 def bhashini_language_code(tag: LanguageTag) -> str:
-    normalized = DEFAULT_LANGUAGE_REGISTRY.normalize(tag)
+    normalized = DEFAULT_LANGUAGE_REGISTRY.resolve(tag)
     return normalized.language
 
 
 def _normalize_service_selector(selector: str) -> str:
     parts = selector.split(">")
     if len(parts) == 1:
-        return str(DEFAULT_LANGUAGE_REGISTRY.normalize(parts[0].strip()))
+        return str(DEFAULT_LANGUAGE_REGISTRY.resolve(parts[0].strip()))
     if len(parts) == 2 and all(part.strip() for part in parts):
-        source = DEFAULT_LANGUAGE_REGISTRY.normalize(parts[0].strip())
-        target = DEFAULT_LANGUAGE_REGISTRY.normalize(parts[1].strip())
+        source = DEFAULT_LANGUAGE_REGISTRY.resolve(parts[0].strip())
+        target = DEFAULT_LANGUAGE_REGISTRY.resolve(parts[1].strip())
         return f"{source}>{target}"
     raise ConfigurationError("Translation service selector must be a target or source>target")
 
