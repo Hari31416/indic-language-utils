@@ -114,6 +114,50 @@ if not isinstance(batch_limit, int) or isinstance(batch_limit, bool) or batch_li
 
 Keep credentials in environment variables or pass a `Secret` directly to the adapter. An `options` section cannot contain keys such as `api_key`, `token`, or `password`.
 
+## Languages
+
+The library ships with English and 22 Indian languages. Declare more under `[languages]`, as a language tag and its English name:
+
+```toml
+[languages]
+bho = "Bhojpuri"
+raj = "Rajasthani"
+```
+
+The clients, the HTTP server, and the web app's language lists then accept them. The `openai_compatible` translator uses the name in its requests. In code, the same setting is `Settings(languages={"bho": "Bhojpuri"})`, or `Settings.load(overrides={"languages": {"bho": "Bhojpuri"}})` to keep your config files.
+
+The table only adds languages, so redefining a built-in one is an error. Give a region if the service expects one, for example `bho-IN = "Bhojpuri"`. A request for `bho` then resolves to `bho-IN`.
+
+### Extra languages for a provider
+
+Declaring a language does not send it to any provider with a fixed language list. Opt a provider in with `extra_languages`:
+
+```toml
+[languages]
+bho = "Bhojpuri"
+
+[providers.sarvam.options]
+extra_languages = ["bho"]
+
+[providers.bhashini.options.extra_languages]
+translation = ["bho"]
+text_to_speech = ["bho"]
+```
+
+A list applies to every capability of that provider. A table limits each list to one capability: `translation`, `transliteration`, `speech_to_text`, `text_to_speech`, or `text_language_detection`. You can also list a built-in language that a provider does not declare, such as `ur` for Navana.
+
+The library does not check that the service supports the language. That is up to you. A service that rejects it returns an error, and an invalid-input error stops the request instead of trying the next provider in the route.
+
+Some providers need more than the opt-in:
+
+- Bhashini picks a model or service ID per language. Set one for the new language, or a default.
+- Edge TTS has no built-in voice for it. Set `tts_model_ids.bho` to a voice name, or pass `voice`.
+- Aksharamukha works on scripts, so give a script tag such as `bho-Deva`.
+
+`openai_compatible` accepts any declared language without an opt-in. For an adapter you construct yourself, call `add_languages(provider, tags)` from `indic_language_utils.providers`.
+
+To control the whole list, pass your own `LanguageRegistry` as `language_registry` to a translation, transliteration, STT, or TTS client. It replaces the configured one. Provider adapters do not see it, so `openai_compatible` will not know the names of languages added only this way.
+
 ## Secrets and Environment Variables
 
 TOML files are strictly prohibited from storing credentials, passwords, tokens, or API keys. Attempting to define fields containing sensitive terms (such as `api_key`, `token`, `secret`, or `password`) raises a `ConfigurationError`.

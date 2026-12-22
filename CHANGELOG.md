@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `[languages]` setting to declare languages beyond the built-in list, used by the clients, HTTP server, and web app.
+- Per-provider `extra_languages` option and `add_languages()` to send additional languages to any built-in provider.
 - `openai_compatible` provider for translation, speech to text, and text to speech against any OpenAI-style server, with HTTP server and web app support. Includes live transcription over the Realtime API, streamed speech, and splitting of long speech input.
 
 ## [1.2.1] - 2026-12-08
