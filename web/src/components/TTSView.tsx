@@ -107,6 +107,7 @@ const initialFields: ProviderFields = {
   sarvam: { speaker: 'shubh', pace: '1.0' },
   bhashini: { gender: 'female', voiceId: '', samplingRate: '16000' },
   navana: { voice: 'default_female', speed: '', num_step: '', output_format: '24000:pcm16' },
+  openai_compatible: { voice: '' },
 }
 
 function parseObject(value: string, label: string): Record<string, unknown> {
@@ -225,6 +226,9 @@ export const TTSView: React.FC<TTSViewProps> = ({ languages, providers }) => {
           ...extra,
         }
         parameters.output_format = '24000:pcm16'
+      } else if (provider === 'openai_compatible') {
+        const voice = fields.openai_compatible.voice.trim()
+        parameters = { ...(voice ? { voice } : {}), ...extra }
       } else {
         const pace = Number(fields.sarvam.pace)
         if (!Number.isFinite(pace) || pace < 0.5 || pace > 2) throw new Error('Pace must be between 0.5 and 2.0')
@@ -243,10 +247,10 @@ export const TTSView: React.FC<TTSViewProps> = ({ languages, providers }) => {
       setLiveState('connecting')
       socket.onopen = () => socket.send(JSON.stringify({
         type: 'start', provider, language, parameters,
-        model_id: provider === 'navana' || provider === 'gnani'
+        model_id: provider === 'navana' || provider === 'gnani' || provider === 'openai_compatible'
           ? modelId.trim() || null
           : ['bulbul:v2', 'bulbul:v3'].includes(modelId.trim()) ? modelId.trim() : null,
-        ...providerConnectionSettings(provider === 'navana' ? 'navana' : provider === 'gnani' ? 'gnani' : 'sarvam'),
+        ...providerConnectionSettings(provider === 'navana' || provider === 'gnani' || provider === 'openai_compatible' ? provider : 'sarvam'),
       }))
       socket.onmessage = (message) => {
         let data: TTSStreamMessage
@@ -407,7 +411,7 @@ export const TTSView: React.FC<TTSViewProps> = ({ languages, providers }) => {
     : TTS_MODEL_PRESETS[provider] ?? []
   const selectedGnaniVoiceGroup = GNANI_VOICE_GROUPS.find((group) => group.voices.includes(fields.gnani.voice))
   const charCount = text.length
-  const streamProviders = providers.filter((item) => ['sarvam', 'navana', 'gnani'].includes(item.id) && item.available)
+  const streamProviders = providers.filter((item) => ['sarvam', 'navana', 'gnani', 'openai_compatible'].includes(item.id) && item.available)
   const streamingReady = streamProviders.length > 0
 
   return (
@@ -591,6 +595,19 @@ export const TTSView: React.FC<TTSViewProps> = ({ languages, providers }) => {
                       </Field>
                     </div>
                   </>
+                )}
+
+                {provider === 'openai_compatible' && (
+                  <div className="sm:col-span-2">
+                    <Field label="Voice">
+                      <input
+                        value={fields.openai_compatible.voice}
+                        onChange={(event) => updateField('voice', event.target.value)}
+                        placeholder="Default: configured voice (e.g. alloy, Kavya)"
+                        className="field field-mono !bg-ink-850 !py-2"
+                      />
+                    </Field>
+                  </div>
                 )}
 
                 {provider === 'sarvam' && (

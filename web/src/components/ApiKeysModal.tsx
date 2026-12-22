@@ -69,6 +69,8 @@ export const ApiKeysModal: React.FC<ApiKeysModalProps> = ({
   const [navanaEndpoint, setNavanaEndpoint] = useState(apiKeys.navanaEndpoint)
   const [gnaniKey, setGnaniKey] = useState(apiKeys.gnaniApiKey)
   const [gnaniEndpoint, setGnaniEndpoint] = useState(apiKeys.gnaniEndpoint)
+  const [compatibleKey, setCompatibleKey] = useState(apiKeys.openaiCompatibleApiKey)
+  const [compatibleEndpoint, setCompatibleEndpoint] = useState(apiKeys.openaiCompatibleEndpoint)
   const [savedNotice, setSavedNotice] = useState(false)
 
   useEffect(() => {
@@ -92,6 +94,8 @@ export const ApiKeysModal: React.FC<ApiKeysModalProps> = ({
       navanaEndpoint: navanaEndpoint.trim(),
       gnaniApiKey: gnaniKey.trim(),
       gnaniEndpoint: gnaniEndpoint.trim(),
+      openaiCompatibleApiKey: compatibleKey.trim(),
+      openaiCompatibleEndpoint: compatibleEndpoint.trim(),
     }
     saveApiKeys(updated)
     onSave(updated)
@@ -112,6 +116,8 @@ export const ApiKeysModal: React.FC<ApiKeysModalProps> = ({
     setNavanaEndpoint('')
     setGnaniKey('')
     setGnaniEndpoint('')
+    setCompatibleKey('')
+    setCompatibleEndpoint('')
     const empty: ApiKeysConfig = {
       sarvamApiKey: '',
       sarvamEndpoint: '',
@@ -121,6 +127,8 @@ export const ApiKeysModal: React.FC<ApiKeysModalProps> = ({
       navanaEndpoint: '',
       gnaniApiKey: '',
       gnaniEndpoint: '',
+      openaiCompatibleApiKey: '',
+      openaiCompatibleEndpoint: '',
     }
     onSave(empty)
   }
@@ -304,6 +312,33 @@ export const ApiKeysModal: React.FC<ApiKeysModalProps> = ({
                 className="field field-mono"
               />
             </div>
+          </div>
+
+          <div className="panel-sunken space-y-3.5 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-parchment-100">
+              <Server className="h-4 w-4 text-peacock-300" />
+              OpenAI-compatible
+              {compatibleEndpoint.trim() && <span className="pill-ready">Set</span>}
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-parchment-400">
+                Base URL, including /v1
+              </label>
+              <input
+                type="text"
+                value={compatibleEndpoint}
+                onChange={(e) => setCompatibleEndpoint(e.target.value)}
+                placeholder="http://localhost:9000/v1"
+                spellCheck={false}
+                className="field field-mono"
+              />
+            </div>
+            <SecretField
+              label="API key (required again if you set a base URL here)"
+              value={compatibleKey}
+              onChange={setCompatibleKey}
+              placeholder="Leave empty for servers without auth"
+            />
           </div>
 
         </div>

@@ -5,8 +5,13 @@ export function speechSocket(path: '/api/stt/stream' | '/api/tts/stream'): WebSo
   return new WebSocket(`${scheme}//${window.location.host}${path}`)
 }
 
-export function providerConnectionSettings(provider: 'sarvam' | 'navana' | 'gnani'): { api_key?: string; endpoint?: string } {
+export function providerConnectionSettings(provider: 'sarvam' | 'navana' | 'gnani' | 'openai_compatible'): { api_key?: string; endpoint?: string } {
   const keys = loadApiKeys()
+  if (provider === 'openai_compatible') {
+    const key = keys.openaiCompatibleApiKey.trim()
+    const url = keys.openaiCompatibleEndpoint.trim()
+    return { ...(key ? { api_key: key } : {}), ...(url ? { endpoint: url } : {}) }
+  }
   const apiKey = provider === 'navana' ? keys.navanaApiKey : provider === 'gnani' ? keys.gnaniApiKey : keys.sarvamApiKey
   const endpoint = provider === 'navana' ? keys.navanaEndpoint : provider === 'gnani' ? keys.gnaniEndpoint : keys.sarvamEndpoint
   return {
